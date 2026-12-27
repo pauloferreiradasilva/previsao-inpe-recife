@@ -1,0 +1,29 @@
+name: Previsão de chuva do INPE
+on:
+  schedule:
+    - cron: "20 3,9,15,21 * * *" # 0h20, 6h20, 12h20 e 18h20 no Recife
+  push:
+    branches: [main]
+    paths: [coletor_inpe.py, requirements.txt, .github/workflows/previsao.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: previsao
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python coletor_inpe.py --saida previsao_inpe.json
+      - name: Publicar o arquivo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add previsao_inpe.json
+          git diff --cached --quiet || (git commit -m "Atualiza a previsão do INPE" && git push)
